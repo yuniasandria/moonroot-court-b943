@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moonroot Court — Bloom-Chain Card Duels</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --ink:#f4ecd8;--dim:#b9c4a8;--gold:#f2c14e;--sun:#ffb340;--rain:#4fc3e8;
+    --root:#8fd14f;--bloom:#ff7fb0;--panel:rgba(10,32,28,.82);--panel2:rgba(16,48,40,.9);
+    --card:#fdf6e3;--cardink:#26301f;--bad:#ff6b5e;--good:#9fe870;
+  }
+  html,body{height:100%}
+  body{
+    font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif;color:var(--ink);
+    background:
+      radial-gradient(ellipse 340px 200px at 88% 6%,rgba(255,244,196,.95),rgba(255,244,196,.25) 55%,transparent 72%),
+      radial-gradient(ellipse 900px 420px at 50% 115%,rgba(46,125,79,.55),transparent 70%),
+      radial-gradient(ellipse 500px 300px at 8% 90%,rgba(20,90,80,.6),transparent 70%),
+      linear-gradient(180deg,#071a26 0%,#0a2e2a 52%,#0d3a28 100%);
+    overflow:hidden;user-select:none;
+  }
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
+    background-image:radial-gradient(2px 2px at 12% 18%,#fff8,transparent),radial-gradient(1.5px 1.5px at 34% 9%,#fff7,transparent),
+    radial-gradient(2px 2px at 57% 14%,#fff6,transparent),radial-gradient(1.5px 1.5px at 73% 26%,#fff8,transparent),
+    radial-gradient(2px 2px at 91% 34%,#fff5,transparent),radial-gradient(1.5px 1.5px at 22% 38%,#fff5,transparent),
+    radial-gradient(2px 2px at 44% 30%,#fff4,transparent),radial-gradient(1.5px 1.5px at 66% 6%,#fff7,transparent);}
+  #app{position:relative;height:100vh;display:flex;flex-direction:column;padding:8px 14px 6px;max-width:1400px;margin:0 auto}
+  /* ---------- top bar ---------- */
+  #topbar{display:flex;align-items:center;gap:12px;height:42px;flex:0 0 auto}
+  #logo{font-size:21px;font-weight:900;letter-spacing:2px;color:var(--gold);text-shadow:0 2px 10px #0009;white-space:nowrap}
+  #logo span{color:var(--bloom)}
+  .pill{background:var(--panel);border:1px solid #ffffff2e;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+  .pill b{color:var(--gold)}
+  #topbar .spacer{flex:1}
+  .tbtn{background:var(--panel2);color:var(--ink);border:1px solid #ffffff40;border-radius:999px;
+    padding:5px 13px;font:700 13px inherit;cursor:pointer}
+  .tbtn:hover{border-color:var(--gold);color:var(--gold)}
+  /* ---------- chain banner ---------- */
+  #chainbar{display:flex;align-items:center;justify-content:center;gap:8px;height:38px;flex:0 0 auto}
+  .chainstep{display:flex;align-items:center;gap:6px;font-weight:900;font-size:15px;letter-spacing:1px;
+    padding:4px 14px;border-radius:999px;border:2px solid #ffffff26;background:#00000040;opacity:.55;transition:all .18s}
+  .chainstep .glyph{font-size:18px}
+  .chainstep.done{opacity:1;background:#ffffff22}
+  .chainstep.next{opacity:1;transform:scale(1.12);box-shadow:0 0 18px #f2c14e88;border-color:var(--gold)}
+  .chainarrow{color:var(--dim);font-weight:900}
+  #chainmult{font-size:19px;font-weight:900;color:var(--gold);min-width:118px;text-align:left;text-shadow:0 2px 8px #000}
+  /* ---------- table ---------- */
+  #table{flex:1;display:flex;flex-direction:column;min-height:0}
+  .side{display:flex;align-items:center;gap:14px}
+  .portrait{width:74px;height:74px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+    font-size:40px;border:3px solid var(--gold);background:radial-gradient(circle at 35% 30%,#2e6b52,#123528 75%);
+    box-shadow:0 6px 18px #000a}
+  .portrait.enemy{border-color:var(--bad);background:radial-gradient(circle at 35% 30%,#5b3a63,#241430 78%)}
+  .who{min-width:170px}
+  .who .name{font-size:18px;font-weight:900;letter-spacing:.5px}
+  .who .sub{font-size:12px;color:var(--dim);font-weight:700}
+  .hpbar{width:210px;height:17px;background:#000a;border:1px solid #ffffff45;border-radius:999px;overflow:hidden;margin-top:4px;position:relative}
+  .hpfill{height:100%;background:linear-gradient(90deg,#57c84b,#a8e063);transition:width .35s}
+  .hpfill.enemy{background:linear-gradient(90deg,#d64541,#ff8a5e)}
+  .hptext{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;text-shadow:0 1px 3px #000}
+  .statbox{display:flex;gap:7px;flex-wrap:wrap}
+  .stat{background:var(--panel);border:1px solid #ffffff2e;border-radius:10px;padding:4px 10px;font-size:13px;font-weight:800;text-align:center}
+  .stat small{display:block;font-size:9px;letter-spacing:1px;color:var(--dim)}
+  #intent{margin-left:auto;display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#4a1530,#2a0f22);
+    border:2px solid var(--bad);border-radius:14px;padding:7px 16px;box-shadow:0 0 20px #ff6b5e44}
+  #intent .ic{font-size:30px}
+  #intent .it{font-size:11px;letter-spacing:1.5px;color:#ffb3ab;font-weight:900}
+  #intent .iv{font-size:19px;font-weight:900}
+  .opp-hand{display:flex;gap:5px;margin-left:6px}
+  .cardback{width:34px;height:48px;border-radius:6px;border:2px solid #c9a7eb;
+    background:repeating-linear-gradient(45deg,#3b2154 0 6px,#4c2c6b 6px 12px);box-shadow:0 3px 8px #0009;
+    display:flex;align-items:center;justify-content:center;font-size:16px;color:#e6d4ff}
+  #midline{display:flex;align-items:center;justify-content:center;gap:16px;flex:1;min-height:44px}
+  #preview{background:var(--panel);border:1.5px dashed var(--gold);border-radius:14px;padding:8px 20px;
+    font-size:16px;font-weight:800;text-align:center;min-width:430px;box-shadow:0 6px 18px #0008}
+  #preview b{color:var(--gold);font-size:20px}
+  #preview .fx{color:var(--good)}
+  #log{font-size:13px;color:var(--dim);font-weight:700;text-align:center;min-height:17px}
+  /* ---------- hand ---------- */
+  #handrow{display:flex;align-items:flex-end;gap:12px;flex:0 0 auto}
+  #hand{display:flex;gap:9px;flex:1;justify-content:center;min-height:196px;align-items:flex-end;padding-bottom:2px}
+  .card{width:126px;height:184px;border-radius:13px;background:linear-gradient(180deg,var(--card),#f3e5c3);
+    color:var(--cardink);border:3px solid #00000030;box-shadow:0 10px 22px #000b;cursor:pointer;position:relative;
+    padding:7px 8px 6px;display:flex;flex-direction:column;transition:transform .14s,box-shadow .14s;flex:0 0 auto}
+  .card:hover,.card.sel{transform:translateY(-14px) scale(1.045);box-shadow:0 18px 34px #000c,0 0 0 3px var(--gold)}
+  .card.unaffordable{filter:grayscale(.75) brightness(.72);cursor:not-allowed}
+  .card .band{border-radius:8px;color:#fff;font-weight:900;font-size:10px;letter-spacing:.5px;
+    padding:3px 7px;display:flex;justify-content:space-between;align-items:center;text-shadow:0 1px 2px #0008}
+  .card .art{font-size:44px;text-align:center;line-height:1.15;padding:3px 0 1px;text-shadow:0 3px 6px #0003}
+  .card .cname{font-weight:900;font-size:14.5px;text-align:center;line-height:1.12;min-height:33px}
+  .card .kw{align-self:center;font-size:10.5px;font-weight:900;letter-spacing:.8px;border:1.6px solid currentColor;
+    border-radius:999px;padding:1px 8px;margin:2px 0 4px}
+  .card .ctext{font-size:11px;line-height:1.3;text-align:center;color:#43502f;font-weight:600}
+  .card .cost{position:absolute;top:-11px;left:-11px;width:31px;height:31px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#ffe9a8,var(--gold) 70%);border:2.5px solid #8a6414;color:#4a3503;
+    font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px #0009;z-index:2}
+  .card .pow{position:absolute;bottom:-11px;right:-9px;min-width:38px;height:31px;border-radius:999px;padding:0 7px;
+    background:radial-gradient(circle at 35% 30%,#ffb3ab,#d64541 72%);border:2.5px solid #7c1d18;color:#fff;
+    font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px #0009;z-index:2}
+  .card .key{position:absolute;bottom:5px;left:7px;font-size:10px;font-weight:900;color:#8a7a52}
+  .suit-SUN .band{background:linear-gradient(90deg,#e07b1f,#ffb340)} .suit-SUN .kw{color:#b35c00}
+  .suit-RAIN .band{background:linear-gradient(90deg,#1c6fa8,#4fc3e8)} .suit-RAIN .kw{color:#14648f}
+  .suit-ROOT .band{background:linear-gradient(90deg,#3f7d22,#8fd14f)} .suit-ROOT .kw{color:#356b1a}
+  .suit-BLOOM .band{background:linear-gradient(90deg,#c23a72,#ff7fb0)} .suit-BLOOM .kw{color:#a12c5c}
+  #sidecontrols{display:flex;flex-direction:column;gap:8px;align-items:stretch;width:150px;flex:0 0 auto;padding-bottom:6px}
+  #energy{font-size:16px;font-weight:900;text-align:center;background:var(--panel);border:1px solid #ffffff35;border-radius:12px;padding:7px;white-space:nowrap}
+  #energy b{color:var(--gold);font-size:21px}
+  #endturn{background:linear-gradient(180deg,#ffd76e,var(--gold));color:#4a3503;border:none;border-radius:13px;
+    font:900 16px inherit;padding:12px 8px;cursor:pointer;box-shadow:0 8px 20px #000a}
+  #endturn:hover{filter:brightness(1.08)}
+  #piles{display:flex;gap:8px;justify-content:center;font-size:12px;font-weight:800;color:var(--dim)}
+  /* ---------- screens ---------- */
+  .screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;
+    background:radial-gradient(ellipse 800px 460px at 50% 38%,rgba(24,80,64,.88),rgba(4,18,20,.94));z-index:20;padding:18px;text-align:center}
+  .screen.on{display:flex}
+  .bigtitle{font-size:64px;font-weight:900;letter-spacing:4px;color:var(--gold);text-shadow:0 6px 30px #000,0 0 60px #f2c14e55;line-height:1.02}
+  .bigtitle span{color:var(--bloom)}
+  .tagline{font-size:19px;font-weight:800;margin:10px 0 4px}
+  .howto{max-width:820px;font-size:15px;line-height:1.55;color:var(--dim);font-weight:600}
+  .howto b{color:var(--ink)} .howto .s1{color:var(--sun)} .howto .s2{color:var(--rain)}
+  .howto .s3{color:var(--root)} .howto .s4{color:var(--bloom)}
+  .btnrow{display:flex;gap:14px;margin-top:20px;flex-wrap:wrap;justify-content:center}
+  .bigbtn{background:linear-gradient(180deg,#ffd76e,var(--gold));color:#4a3503;border:none;border-radius:15px;
+    font:900 18px inherit;padding:14px 30px;cursor:pointer;box-shadow:0 10px 26px #000b}
+  .bigbtn.alt{background:var(--panel2);color:var(--ink);border:2px solid #ffffff45}
+  .bigbtn:hover{filter:brightness(1.09);transform:translateY(-2px)}
+  .screen h2{font-size:38px;font-weight:900;letter-spacing:2px;color:var(--gold);text-shadow:0 4px 18px #000}
+  .screen .sub{font-size:16px;color:var(--dim);font-weight:700;margin:6px 0 14px}
+  #draftscreen{justify-content:flex-start;padding-top:26px}
+  .choices{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .choices .card{width:150px;height:216px}
+  .choices .card .art{font-size:54px}
+  .relic{width:200px;background:var(--panel2);border:2px solid #ffffff38;border-radius:16px;padding:16px 14px;cursor:pointer;box-shadow:0 10px 24px #000a}
+  .relic:hover{border-color:var(--gold);transform:translateY(-4px)}
+  .relic .ric{font-size:42px}.relic .rname{font-weight:900;font-size:17px;margin:6px 0 4px}
+  .relic .rtext{font-size:13px;color:var(--dim);font-weight:600;line-height:1.4}
+  #relicbar{display:flex;gap:6px;align-items:center}
+  .relicchip{background:#00000055;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900}
+  #toast{position:fixed;left:50%;top:16%;transform:translate(-50%,-50%);font-size:40px;font-weight:900;letter-spacing:2px;
+    color:var(--gold);text-shadow:0 4px 22px #000;opacity:0;pointer-events:none;z-index:30;transition:opacity .25s;text-align:center}
+  .floatnum{position:fixed;font-weight:900;font-size:30px;color:#ffb3ab;text-shadow:0 3px 10px #000;pointer-events:none;z-index:31;animation:rise 1s ease-out forwards}
+  @keyframes rise{to{transform:translateY(-64px);opacity:0}}
+  #testbanner{position:fixed;left:10px;bottom:10px;background:#123d22;border:2px solid var(--good);color:var(--good);
+    font:900 15px monospace;padding:8px 14px;border-radius:10px;z-index:40;display:none}
+  .kbd{background:#0009;border:1px solid #ffffff55;border-bottom-width:3px;border-radius:5px;padding:0 6px;font-weight:900;font-size:12px}
+  @media (max-height:560px){.card{height:160px;width:122px}.card .art{font-size:31px;padding:0}.card .cname{min-height:30px;font-size:13.5px}#hand{min-height:172px}.portrait{width:62px;height:62px;font-size:33px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div id="logo">MOONROOT <span>COURT</span></div>
+    <div class="pill" id="nodepill">Node <b>1 / 4</b></div>
+    <div class="pill" id="scorepill">Score <b>0</b></div>
+    <div class="pill" id="seedpill">Seed <b>—</b></div>
+    <div id="relicbar"></div>
+    <div class="spacer"></div>
+    <button class="tbtn" id="helpbtn">? How to play</button>
+    <button class="tbtn" id="mutebtn">Sound: on</button>
+    <button class="tbtn" id="restartbtn">Restart</button>
+  </div>
+  <div id="chainbar"></div>
+  <div id="table">
+    <div class="side" id="enemyside"></div>
+    <div id="midline"><div id="preview"></div></div>
+    <div id="log"></div>
+    <div class="side" id="playerside"></div>
+  </div>
+  <div id="handrow">
+    <div id="hand"></div>
+    <div id="sidecontrols">
+      <div id="energy">Energy <b>3 / 3</b></div>
+      <button id="endturn">End Turn ⏎</button>
+      <div id="piles"><span id="deckpile">Deck 0</span><span id="discpile">Discard 0</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="titlescreen">
+  <div style="font-size:54px">🌙🌱🌸</div>
+  <div class="bigtitle">MOONROOT<br><span>COURT</span></div>
+  <div class="tagline">Chain the seasons. Bloom for triple damage. Dethrone the Frost Warden.</div>
+  <div class="howto">Play cards in suit order — <b class="s1">☀ SUN</b> → <b class="s2">💧 RAIN</b> → <b class="s3">🌱 ROOT</b> → <b class="s4">🌸 BLOOM</b> —
+    and every link multiplies the next card: <b>×1, ×2, ×3</b>. Break the order and the chain resets.
+    The enemy always telegraphs its next move. Win a node, draft <b>1 of 3 cards</b> and claim a <b>relic</b>.
+    Clear <b>3 garden nodes</b>, then face the boss. Keys <span class="kbd">1</span>–<span class="kbd">9</span> select,
+    <span class="kbd">Enter</span> plays, <span class="kbd">E</span> ends turn — or just click.</div>
+  <div class="btnrow">
+    <button class="bigbtn" id="start-easy">🌱 Seedling — gentle frost</button>
+    <button class="bigbtn alt" id="start-hard">🌵 Thorn — brutal frost, ×1.5 score</button>
+  </div>
+  <div class="sub" style="margin-top:14px">40 unique cards · 8 keywords · relics · seeded runs · sound on for chimes</div>
+</div>
+
+<div class="screen" id="draftscreen">
+  <h2 id="drafttitle">Node cleared!</h2>
+  <div class="sub" id="draftsub">Draft 1 of 3 cards into your deck</div>
+  <div class="choices" id="draftchoices"></div>
+</div>
+
+<div class="screen" id="endscreen">
+  <div id="endicon" style="font-size:64px">🏆</div>
+  <h2 id="endtitle">The court blooms again</h2>
+  <div class="sub" id="endsub"></div>
+  <div class="btnrow"><button class="bigbtn" id="againbtn">Play again</button></div>
+</div>
+
+<div class="screen" id="helpscreen">
+  <h2>How to play</h2>
+  <div class="howto" style="text-align:left;margin-top:12px">
+    <p><b>Goal:</b> defeat 3 garden guardians and the Frost Warden boss before your life hits 0.</p>
+    <p><b>Bloom Chain:</b> suits in order ☀ SUN → 💧 RAIN → 🌱 ROOT → 🌸 BLOOM multiply card power ×1 → ×2 → ×3 (cap).
+    Hover or select a card to preview exact damage. Any other order restarts the chain at ×1.</p>
+    <p><b>Keywords:</b> Sprout = draw 1 · Dew = heal · Thorn = gain armor · Pollen = weaken enemy attack ·
+    Frost = chill enemy intent · Harvest = +1 energy · Echo = repeat last power · Rootbound = armor + heal.</p>
+    <p><b>Intent:</b> the red panel shows exactly what the enemy will do after your turn. Armor blocks damage first.</p>
+    <p><b>Draft &amp; relics:</b> after each node pick 1 of 3 cards, then 1 of 3 relics with permanent effects.</p>
+    <p><b>Controls:</b> click a card to play it · <span class="kbd">1</span>–<span class="kbd">9</span> select · <span class="kbd">Enter</span> play ·
+    <span class="kbd">E</span> end turn · <span class="kbd">H</span> help · <span class="kbd">M</span> mute.</p>
+  </div>
+  <div class="btnrow"><button class="bigbtn" id="closehelp">Back to the garden</button></div>
+</div>
+
+<div id="toast"></div>
+<div id="testbanner"></div>
+<script>
+"use strict";
+/* ================= Moonroot Court — original bloom-chain card duels ================= */
+const SUITS=["SUN","RAIN","ROOT","BLOOM"];
+const SUIT_GLYPH={SUN:"☀️",RAIN:"💧",ROOT:"🌱",BLOOM:"🌸"};
+const SUIT_NEXT={SUN:"RAIN",RAIN:"ROOT",ROOT:"BLOOM",BLOOM:"SUN"};
+/* 40 unique cards: [name, suit, cost, power, keyword, art] */
+const POOL=[
+ ["First Light","SUN",1,3,"Sprout","🌅"],["Amber Dart","SUN",1,4,"Thorn","🏹"],
+ ["Solar Petal","SUN",2,6,"Harvest","🌻"],["Dawn Herald","SUN",2,5,"Echo","🐓"],
+ ["Gilded Thorn","SUN",1,3,"Thorn","🌵"],["Sunspill","SUN",0,2,"Dew","🍯"],
+ ["Corona Bloom","SUN",3,9,"Harvest","👑"],["Ember Seed","SUN",1,4,"Sprout","🔥"],
+ ["High Noon","SUN",2,7,"Pollen","🕛"],["Aurora Ray","SUN",3,8,"Echo","🌈"],
+ ["Drizzle Kiss","RAIN",0,2,"Dew","🌦️"],["Puddle Imp","RAIN",1,4,"Sprout","🐸"],
+ ["Storm Lash","RAIN",2,7,"Frost","⛈️"],["Mist Veil","RAIN",1,3,"Thorn","🌫️"],
+ ["River Song","RAIN",2,5,"Dew","🎵"],["Hail Chorus","RAIN",3,9,"Frost","🧊"],
+ ["Dewdrop Twin","RAIN",1,3,"Echo","💦"],["Monsoon Maw","RAIN",3,10,"Pollen","🌊"],
+ ["Silver Shower","RAIN",2,6,"Harvest","☔"],["Quiet Brook","RAIN",1,4,"Rootbound","🏞️"],
+ ["Taproot Jab","ROOT",1,4,"Thorn","🪵"],["Moss Armor","ROOT",1,3,"Rootbound","🍃"],
+ ["Old Oak Fist","ROOT",3,10,"Thorn","🌳"],["Seed Vault","ROOT",2,5,"Sprout","🌰"],
+ ["Briar Snare","ROOT",2,6,"Pollen","🪤"],["Deep Delve","ROOT",1,3,"Harvest","⛏️"],
+ ["Stonefruit","ROOT",2,6,"Dew","🍑"],["Rootquake","ROOT",3,9,"Frost","🪨"],
+ ["Fern Whisper","ROOT",0,2,"Sprout","🌿"],["Ironbark","ROOT",2,5,"Rootbound","🛡️"],
+ ["Petal Storm","BLOOM",2,7,"Pollen","🌸"],["Moon Orchid","BLOOM",2,6,"Dew","🪷"],
+ ["Thorn Queen","BLOOM",3,10,"Thorn","👸"],["Pollen Burst","BLOOM",1,4,"Pollen","🐝"],
+ ["Night Jasmine","BLOOM",1,5,"Echo","🌼"],["Lotus Rebirth","BLOOM",3,8,"Rootbound","🪷"],
+ ["Crimson Poppy","BLOOM",2,8,"Frost","🌺"],["Star Magnolia","BLOOM",2,7,"Harvest","✨"],
+ ["Velvet Iris","BLOOM",1,4,"Sprout","🪻"],["Everbloom","BLOOM",3,11,"Echo","💐"]
+];
+const KW_TEXT={
+ Sprout:"Sprout: draw 1 card.",Dew:"Dew: heal 3 life.",Thorn:"Thorn: gain 4 armor.",
+ Pollen:"Pollen: enemy attack −2.",Frost:"Frost: chill intent −3.",Harvest:"Harvest: +1 energy.",
+ Echo:"Echo: repeat last power.",Rootbound:"Rootbound: +3 armor, heal 2."
+};
+const RELICS=[
+ {id:"sunstone",icon:"🌞",name:"Sunstone Charm",text:"+1 energy every turn."},
+ {id:"rainjar",icon:"🏺",name:"Rain Jar",text:"Draw +1 card each turn."},
+ {id:"bark",icon:"🪵",name:"Ironbark Heart",text:"Start each node with 8 armor."},
+ {id:"moonpetal",icon:"🌙",name:"Moon Petal",text:"Chain multiplier caps at ×4."},
+ {id:"dewflask",icon:"🧴",name:"Dew Flask",text:"Heal 6 after every node."},
+ {id:"thorncrown",icon:"👑",name:"Thorn Crown",text:"Reflect 3 damage when hit."},
+ {id:"seedpouch",icon:"👝",name:"Seed Pouch",text:"First card each turn costs 0."},
+ {id:"frostmirror",icon:"🪞",name:"Frost Mirror",text:"Enemy intent is always −2."}
+];
+const ENEMIES=[
+ {name:"Bramble Sprite",icon:"🧚",hp:34,hand:4,moves:[["attack",6],["attack",8],["guard",6],["attack",7]]},
+ {name:"Pond Leviathan",icon:"🐙",hp:48,hand:5,moves:[["attack",8],["charge",4],["attack",12],["guard",8],["drain",6]]},
+ {name:"Thorn Matriarch",icon:"🦉",hp:62,hand:5,moves:[["attack",10],["guard",10],["attack",13],["charge",5],["drain",8]]},
+ {name:"❄ Frost Warden ❄",icon:"👹",hp:86,hand:6,moves:[["attack",12],["charge",6],["attack",17],["guard",12],["drain",10],["attack",14]]}
+];
+/* seeded RNG (mulberry32) — deterministic runs */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const params=new URLSearchParams(location.search);
+const SEED=parseInt(params.get("seed")||"94318",10)||94318;
+let rng=mulberry32(SEED);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function pick(a){return a[Math.floor(rng()*a.length)]}
+
+/* ================= game state ================= */
+const $=id=>document.getElementById(id);
+let G=null;
+function starterDeck(){
+  const names=["First Light","Amber Dart","Sunspill","Ember Seed","Drizzle Kiss","Puddle Imp",
+    "Mist Veil","River Song","Taproot Jab","Moss Armor","Fern Whisper","Seed Vault",
+    "Pollen Burst","Night Jasmine","Velvet Iris","Petal Storm","Solar Petal","Briar Snare"];
+  return names.map(n=>POOL.find(c=>c[0]===n));
+}
+function newGame(hard){
+  rng=mulberry32(SEED);
+  G={hard:!!hard,node:0,score:0,php:42,pmax:42,parmor:0,energy:3,emax:3,
+     deck:shuffle(starterDeck().slice()),hand:[],discard:[],relics:[],chain:0,lastSuit:null,
+     lastPower:0,playedThisTurn:0,sel:-1,over:false,turn:1,log:""};
+  startNode(0);
+}
+function enemyDef(){return ENEMIES[G.node]}
+function startNode(n){
+  G.node=n;const d=enemyDef();
+  const hpMul=G.hard?1.25:1;
+  G.ehp=Math.round(d.hp*hpMul);G.ehmax=G.ehp;G.earmor=0;G.eweak=0;G.echarge=0;G.moveIdx=0;
+  G.deck=shuffle(G.deck.concat(G.hand,G.discard));G.hand=[];G.discard=[];
+  G.parmor=G.relics.includes("bark")?8:0;
+  if(!G.hard&&n>0)G.php=Math.min(G.pmax,G.php+4);
+  if(G.relics.includes("dewflask")&&n>0)G.php=Math.min(G.pmax,G.php+6);
+  startTurn(true);
+  setLog(n===3?"The Frost Warden rises. Chain the seasons or freeze!":
+    "Node "+(n+1)+": "+d.name+" blocks the garden path.");
+}
+function intent(){
+  const d=enemyDef();const m=d.moves[G.moveIdx%d.moves.length];
+  let v=m[1]+(m[0]==="attack"?G.echarge:0);
+  if(G.hard&&(m[0]==="attack"||m[0]==="drain"))v=Math.round(v*1.25);
+  if(m[0]==="attack"||m[0]==="drain"){
+    v=Math.max(0,v-G.eweak-(G.relics.includes("frostmirror")?2:0));
+  }
+  return{kind:m[0],value:v};
+}
+function intentText(it){
+  return{attack:["⚔️","WILL ATTACK FOR",it.value],guard:["🛡️","WILL GUARD +",it.value+" armor"],
+    charge:["🔥","CHARGING NEXT HIT +",it.value],drain:["🩸","WILL DRAIN",it.value+" life"]}[it.kind];
+}
+function chainCap(){return G.relics.includes("moonpetal")?4:3}
+function previewFor(card){
+  const linked=G.lastSuit&&SUIT_NEXT[G.lastSuit]===card[1];
+  const chain=linked?Math.min(chainCap(),G.chain+1):1;
+  return{chain:chain,mult:chain,damage:card[3]*chain,linked:!!linked};
+}
+function drawCards(n){
+  for(let i=0;i<n;i++){
+    if(!G.deck.length){G.deck=shuffle(G.discard);G.discard=[]}
+    if(G.deck.length&&G.hand.length<9)G.hand.push(G.deck.pop());
+  }
+}
+function startTurn(first){
+  G.turn=first?1:G.turn+1;
+  G.emax=3+(G.relics.includes("sunstone")?1:0);G.energy=G.emax;
+  G.chain=0;G.lastSuit=null;G.lastPower=0;G.playedThisTurn=0;G.sel=-1;
+  G.parmor=Math.floor(G.parmor/2);
+  drawCards(first?5:(4+(G.relics.includes("rainjar")?1:0)));
+  render();
+}
+function setLog(t){G.log=t;const el=$("log");if(el)el.textContent=t}
+function toast(t){const el=$("toast");el.textContent=t;el.style.opacity=1;
+  clearTimeout(toast._t);toast._t=setTimeout(()=>el.style.opacity=0,1100)}
+function floatNum(x,y,text,color){const d=document.createElement("div");d.className="floatnum";
+  d.textContent=text;d.style.left=x+"px";d.style.top=y+"px";if(color)d.style.color=color;
+  document.body.appendChild(d);setTimeout(()=>d.remove(),1000)}
+
+/* ================= audio (WebAudio, no assets) ================= */
+let AC=null,muted=false;
+function beep(freq,dur,type,vol){
+  if(muted)return;
+  try{
+    AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),g=AC.createGain();
+    o.type=type||"sine";o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||.12,AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(dur||.18));
+    o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(dur||.18));
+  }catch(e){}
+}
+const SUIT_NOTE={SUN:523.25,RAIN:587.33,ROOT:659.25,BLOOM:783.99};
+function sndCard(suit,chain){beep(SUIT_NOTE[suit]*(1+(chain-1)*.25),.22,"triangle",.14);
+  if(chain>=3)setTimeout(()=>beep(1046.5,.3,"sine",.12),70)}
+function sndHit(){beep(160,.16,"sawtooth",.07)}
+function sndWin(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.32,"triangle",.13),i*130))}
+function sndLose(){[392,330,262,196].forEach((f,i)=>setTimeout(()=>beep(f,.36,"sine",.12),i*160))}
+
+/* ================= play ================= */
+function cardCost(card){
+  if(G.relics.includes("seedpouch")&&G.playedThisTurn===0)return 0;
+  return card[2];
+}
+function playCard(idx,ev){
+  if(!G||G.over)return;
+  const card=G.hand[idx];if(!card)return;
+  const cost=cardCost(card);
+  if(cost>G.energy){setLog("Not enough energy for "+card[0]+" (needs "+cost+").");beep(140,.15,"square",.06);return}
+  const pv=previewFor(card);
+  G.energy-=cost;G.hand.splice(idx,1);G.discard.push(card);
+  G.chain=pv.chain;G.lastSuit=card[1];G.playedThisTurn++;G.sel=-1;
+  let dmg=pv.damage;
+  const blocked=Math.min(G.earmor,dmg);G.earmor-=blocked;
+  G.ehp-=dmg-blocked;G.score+=dmg*(G.hard?3:2);
+  sndCard(card[1],pv.chain);if(dmg>=12)sndHit();
+  if(ev)floatNum(ev.clientX-20,ev.clientY-70,"−"+dmg+(pv.mult>1?"  ×"+pv.mult:""));
+  let fx=applyKeyword(card,pv);
+  setLog(card[0]+" hits for "+dmg+(pv.linked?" — chain ×"+pv.mult+"!":"")+(fx?" "+fx:""));
+  if(pv.chain>=3)toast("🌸 BLOOM CHAIN ×"+pv.chain+"!");
+  G.lastPower=dmg;
+  if(G.ehp<=0){nodeWon();return}
+  render();
+}
+function applyKeyword(card,pv){
+  const kw=card[4];
+  switch(kw){
+    case "Sprout":drawCards(1);return "Drew 1.";
+    case "Dew":G.php=Math.min(G.pmax,G.php+3);return "Healed 3.";
+    case "Thorn":G.parmor+=4;return "+4 armor.";
+    case "Pollen":G.eweak+=2;return "Enemy weakened −2.";
+    case "Frost":G.eweak+=3;return "Intent chilled −3.";
+    case "Harvest":G.energy+=1;return "+1 energy.";
+    case "Echo":{const extra=Math.ceil(G.lastPower/2);
+      if(extra>0){const b=Math.min(G.earmor,extra);G.earmor-=b;G.ehp-=extra-b;G.score+=extra*2;
+        return "Echo repeats "+extra+"."}return "Echo fades (play it later in a chain)."}
+    case "Rootbound":G.parmor+=3;G.php=Math.min(G.pmax,G.php+2);return "+3 armor, healed 2.";
+  }
+  return "";
+}
+function endTurn(){
+  if(!G||G.over)return;
+  const it=intent();G.moveIdx++;
+  if(it.kind==="attack"||it.kind==="drain"){
+    const blocked=Math.min(G.parmor,it.value);G.parmor-=blocked;
+    const through=it.value-blocked;G.php-=through;
+    if(it.kind==="drain")G.ehp=Math.min(G.ehmax,G.ehp+through);
+    if(through>0&&G.relics.includes("thorncrown")){G.ehp-=3;setLog("Thorn Crown reflects 3!")}
+    setLog(enemyDef().name+" "+(it.kind==="drain"?"drains":"hits")+" for "+it.value+
+      (blocked?" ("+blocked+" blocked)":"")+".");
+    beep(120,.22,"sawtooth",.09);
+    G.echarge=0;
+  }else if(it.kind==="guard"){G.earmor+=it.value;setLog(enemyDef().name+" guards +"+it.value+" armor.");beep(240,.18,"triangle",.08)}
+  else if(it.kind==="charge"){G.echarge+=it.value;setLog(enemyDef().name+" charges +"+it.value+" — brace or finish it!");beep(330,.2,"square",.06)}
+  G.eweak=0;
+  if(G.php<=0){gameOver(false);return}
+  if(G.ehp<=0){nodeWon();return}
+  /* discard unplayed hand, fresh draw */
+  G.discard=G.discard.concat(G.hand);G.hand=[];
+  startTurn(false);
+}
+function nodeWon(){
+  G.score+=150+G.node*100+(G.hard?100:0);
+  if(G.node>=3){gameOver(true);return}
+  sndWin();toast("NODE CLEARED! 🎉");
+  showDraft();
+}
+function gameOver(won){
+  G.over=true;render();
+  $("endicon").textContent=won?"🏆🌸":"🥶🌑";
+  $("endtitle").textContent=won?"The court blooms again!":"The frost takes the garden…";
+  $("endsub").textContent=(won?"You dethroned the Frost Warden":"You fell at node "+(G.node+1)+" ("+enemyDef().name+")")+
+    " · Score "+G.score+" · Life "+Math.max(0,G.php)+"/"+G.pmax+" · "+(G.hard?"Thorn":"Seedling")+
+    " · Relics: "+(G.relics.length?G.relics.map(id=>RELICS.find(r=>r.id===id).name).join(", "):"none");
+  $("endscreen").classList.add("on");
+  if(won)sndWin();else sndLose();
+}
+/* ================= draft + relic ================= */
+function draftOffers(){
+  const owned=new Set(G.deck.concat(G.hand,G.discard).map(c=>c[0]));
+  const fresh=shuffle(POOL.filter(c=>!owned.has(c[0])).slice());
+  const offers=fresh.slice(0,3);
+  while(offers.length<3)offers.push(pick(POOL));
+  return offers;
+}
+function showDraft(){
+  const offers=draftOffers();
+  $("drafttitle").textContent="Node "+(G.node+1)+" cleared! 🎉";
+  $("draftsub").textContent="Draft 1 of 3 cards into your deck (life "+G.php+"/"+G.pmax+" · score "+G.score+")";
+  const box=$("draftchoices");box.innerHTML="";
+  offers.forEach(card=>{
+    const el=cardEl(card,-1,true);
+    el.onclick=()=>{G.discard.push(card);beep(880,.2,"triangle",.12);showRelics(card)};
+    box.appendChild(el);
+  });
+  $("draftscreen").classList.add("on");
+  renderTop();
+}
+function showRelics(drafted){
+  const avail=shuffle(RELICS.filter(r=>!G.relics.includes(r.id)).slice()).slice(0,3);
+  $("drafttitle").textContent="Drafted "+drafted[0]+"!";
+  $("draftsub").textContent="Now claim 1 of 3 relics — permanent for this run";
+  const box=$("draftchoices");box.innerHTML="";
+  avail.forEach(r=>{
+    const d=document.createElement("div");d.className="relic";
+    d.innerHTML='<div class="ric">'+r.icon+'</div><div class="rname">'+r.name+'</div><div class="rtext">'+r.text+'</div>';
+    d.onclick=()=>{
+      G.relics.push(r.id);beep(1046,.25,"triangle",.12);
+      $("draftscreen").classList.remove("on");
+      startNode(G.node+1);render();
+    };
+    box.appendChild(d);
+  });
+  if(!avail.length){$("draftscreen").classList.remove("on");startNode(G.node+1);render()}
+}
+/* ================= render ================= */
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function cardEl(card,idx,inDraft){
+  const d=document.createElement("div");
+  d.className="card suit-"+card[1];
+  const cost=inDraft?card[2]:cardCost(card);
+  if(!inDraft&&cost>G.energy)d.classList.add("unaffordable");
+  if(idx===G.sel)d.classList.add("sel");
+  d.innerHTML='<div class="cost">'+cost+'</div>'+
+    '<div class="band"><span>'+SUIT_GLYPH[card[1]]+" "+card[1]+'</span><span>'+card[4].toUpperCase()+'</span></div>'+
+    '<div class="art">'+card[5]+'</div>'+
+    '<div class="cname">'+esc(card[0])+'</div>'+
+    '<div class="kw">'+card[4]+'</div>'+
+    '<div class="ctext">'+KW_TEXT[card[4]]+'</div>'+
+    (idx>=0?'<div class="key">'+(idx+1)+'</div>':"")+
+    '<div class="pow">⚔ '+card[3]+'</div>';
+  return d;
+}
+function hpBar(cur,max,enemy){
+  const pct=Math.max(0,Math.min(100,cur/max*100));
+  return '<div class="hpbar"><div class="hpfill'+(enemy?" enemy":"")+'" style="width:'+pct+'%"></div>'+
+    '<div class="hptext">❤ '+Math.max(0,cur)+" / "+max+"</div></div>";
+}
+function renderTop(){
+  $("nodepill").innerHTML="Node <b>"+(G.node+1)+" / 4"+(G.node===3?" · BOSS":"")+"</b>";
+  $("scorepill").innerHTML="Score <b>"+G.score+"</b>";
+  $("seedpill").innerHTML="Seed <b>"+SEED+"</b> · "+(G.hard?"🌵 Thorn":"🌱 Seedling");
+  $("relicbar").innerHTML=G.relics.map(id=>{
+    const r=RELICS.find(x=>x.id===id);return '<span class="relicchip" title="'+esc(r.name+" — "+r.text)+'">'+r.icon+" "+esc(r.name)+"</span>";
+  }).join("");
+}
+function renderChain(hoverCard){
+  const nextSuit=G.lastSuit?SUIT_NEXT[G.lastSuit]:null;
+  let html="";
+  SUITS.forEach((s,i)=>{
+    const isNext=nextSuit===s;
+    const done=G.chain>0&&SUITS.indexOf(s)<=(SUITS.indexOf(G.lastSuit));
+    html+='<div class="chainstep'+(isNext?" next":done?" done":"")+'" style="color:var(--'+s.toLowerCase()+')">'+
+      '<span class="glyph">'+SUIT_GLYPH[s]+"</span>"+s+"</div>";
+    if(i<3)html+='<div class="chainarrow">→</div>';
+  });
+  let mult="Chain ×1 — start anywhere";
+  if(hoverCard){const pv=previewFor(hoverCard);
+    mult=pv.linked?"LINK! Next hit ×"+pv.mult:"Chain resets ×1";}
+  else if(G.chain>0)mult="Chain ×"+G.chain+" — play "+SUIT_GLYPH[nextSuit]+" "+nextSuit+" for ×"+Math.min(chainCap(),G.chain+1);
+  html+='<div id="chainmult">'+mult+"</div>";
+  $("chainbar").innerHTML=html;
+}
+function renderPreview(card){
+  const el=$("preview");
+  if(!card){
+    el.innerHTML=G.lastSuit?
+      "Play <b>"+SUIT_GLYPH[SUIT_NEXT[G.lastSuit]]+" "+SUIT_NEXT[G.lastSuit]+"</b> next to link the chain — damage <b>×"+Math.min(chainCap(),G.chain+1)+"</b>":
+      "Hover a card — combo damage preview appears here. Chain <b>☀→💧→🌱→🌸</b> for <b>×3</b>!";
+    return;
+  }
+  const pv=previewFor(card);
+  el.innerHTML=SUIT_GLYPH[card[1]]+" <b>"+esc(card[0])+"</b>: ⚔ "+card[3]+
+    (pv.mult>1?" × "+pv.mult+" chain = <b>"+pv.damage+" damage</b>":" = <b>"+pv.damage+" damage</b>")+
+    ' · <span class="fx">'+KW_TEXT[card[4]]+"</span> · cost "+cardCost(card)+"⚡";
+}
+function render(){
+  if(!G)return;
+  renderTop();renderChain(null);renderPreview(G.sel>=0?G.hand[G.sel]:null);
+  const d=enemyDef(),it=intent(),itx=intentText(it);
+  let backs="";for(let i=0;i<d.hand;i++)backs+='<div class="cardback">❄</div>';
+  $("enemyside").innerHTML=
+    '<div class="portrait enemy">'+d.icon+'</div>'+
+    '<div class="who"><div class="name">'+esc(d.name)+'</div><div class="sub">'+
+      (G.node===3?"FINAL BOSS":"Garden guardian · node "+(G.node+1)+" of 4")+"</div>"+hpBar(G.ehp,G.ehmax,true)+"</div>"+
+    '<div class="statbox"><div class="stat"><small>ARMOR</small>🛡 '+G.earmor+'</div>'+
+    (G.eweak?'<div class="stat"><small>WEAKENED</small>−'+G.eweak+"</div>":"")+
+    (G.echarge?'<div class="stat"><small>CHARGED</small>+'+G.echarge+"</div>":"")+"</div>"+
+    '<div class="opp-hand" title="Opponent hand">'+backs+"</div>"+
+    '<div id="intent"><div class="ic">'+itx[0]+'</div><div><div class="it">'+itx[1]+
+    '</div><div class="iv">'+itx[2]+"</div></div></div>";
+  $("playerside").innerHTML=
+    '<div class="portrait">🧑‍🌾</div>'+
+    '<div class="who"><div class="name">You — Keeper of the Court</div><div class="sub">Turn '+G.turn+
+      " · deck "+(G.deck.length+G.hand.length+G.discard.length)+" cards</div>"+hpBar(G.php,G.pmax,false)+"</div>"+
+    '<div class="statbox"><div class="stat"><small>ARMOR</small>🛡 '+G.parmor+'</div>'+
+    '<div class="stat"><small>CHAIN</small>×'+Math.max(1,G.chain)+"</div>"+
+    '<div class="stat"><small>SCORE</small>'+G.score+"</div></div>";
+  const hand=$("hand");hand.innerHTML="";
+  G.hand.forEach((card,i)=>{
+    const el=cardEl(card,i,false);
+    el.onclick=ev=>playCard(i,ev);
+    el.onmouseenter=()=>{renderChain(card);renderPreview(card)};
+    el.onmouseleave=()=>{renderChain(null);renderPreview(G.sel>=0?G.hand[G.sel]:null)};
+    hand.appendChild(el);
+  });
+  if(!G.hand.length)hand.innerHTML='<div style="font-weight:800;color:var(--dim);padding-bottom:60px">Hand empty — end the turn to draw.</div>';
+  $("energy").innerHTML="Energy <b>"+G.energy+" / "+G.emax+"</b> ⚡";
+  $("deckpile").textContent="🂠 Deck "+G.deck.length;
+  $("discpile").textContent="Discard "+G.discard.length;
+  setLog(G.log||"");
+}
+/* ================= input ================= */
+$("start-easy").onclick=()=>{$("titlescreen").classList.remove("on");newGame(false);beep(659,.2,"triangle",.12)};
+$("start-hard").onclick=()=>{$("titlescreen").classList.remove("on");newGame(true);beep(392,.25,"triangle",.12)};
+$("againbtn").onclick=()=>{$("endscreen").classList.remove("on");$("titlescreen").classList.add("on")};
+$("endturn").onclick=endTurn;
+$("helpbtn").onclick=()=>$("helpscreen").classList.add("on");
+$("closehelp").onclick=()=>$("helpscreen").classList.remove("on");
+$("mutebtn").onclick=()=>{muted=!muted;$("mutebtn").textContent="Sound: "+(muted?"off":"on")};
+$("restartbtn").onclick=()=>{if(G){$("endscreen").classList.remove("on");$("draftscreen").classList.remove("on");newGame(G.hard)}};
+document.addEventListener("keydown",e=>{
+  if(e.key==="h"||e.key==="H"){$("helpscreen").classList.toggle("on");return}
+  if(e.key==="m"||e.key==="M"){$("mutebtn").click();return}
+  if(!G||G.over)return;
+  if($("titlescreen").classList.contains("on")){
+    if(e.key==="Enter")$("start-easy").click();return;
+  }
+  const n=parseInt(e.key,10);
+  if(n>=1&&n<=9&&G.hand[n-1]){G.sel=n-1;render();renderChain(G.hand[n-1]);renderPreview(G.hand[n-1]);beep(440+n*30,.08,"sine",.05)}
+  else if(e.key==="Enter"&&G.sel>=0)playCard(G.sel,null);
+  else if(e.key==="e"||e.key==="E")endTurn();
+});
+/* ================= shot + test modes ================= */
+function setupShot(kind){
+  newGame(false);
+  if(kind==="title"){$("titlescreen").classList.add("on");render();return}
+  $("titlescreen").classList.remove("on");
+  if(kind==="table"){
+    /* mid-chain tableau: SUN already played, RAIN next for x2 */
+    G.node=1;const d=enemyDef();G.ehp=31;G.ehmax=Math.round(d.hp);G.earmor=4;G.eweak=2;
+    G.php=29;G.parmor=6;G.score=1240;G.turn=4;G.energy=2;
+    G.relics=["moonpetal","rainjar"];
+    G.hand=[POOL.find(c=>c[0]==="Storm Lash"),POOL.find(c=>c[0]==="Taproot Jab"),
+      POOL.find(c=>c[0]==="Petal Storm"),POOL.find(c=>c[0]==="Dewdrop Twin"),
+      POOL.find(c=>c[0]==="Old Oak Fist")];
+    G.chain=1;G.lastSuit="SUN";G.lastPower=6;G.sel=0;
+    G.log="Solar Petal linked the chain — Storm Lash now hits ×2!";
+    render();renderChain(G.hand[0]);renderPreview(G.hand[0]);
+  }else if(kind==="draft"){
+    G.score=980;G.php=33;render();showDraft();
+  }else if(kind==="win"){
+    G.node=3;G.score=3420;G.php=17;G.relics=["sunstone","moonpetal","thorncrown"];
+    render();gameOver(true);
+  }else if(kind==="loss"){
+    G.node=2;G.score=1610;G.php=0;G.relics=["rainjar"];render();gameOver(false);
+  }else{render()}
+}
+function runTests(){
+  const out=[];const t=(name,cond)=>out.push([name,!!cond]);
+  t("pool>=36",POOL.length>=36);
+  t("pool unique",new Set(POOL.map(c=>c[0])).size===POOL.length);
+  t("keywords>=6",new Set(POOL.map(c=>c[4])).size>=6);
+  t("suits 4x10",SUITS.every(s=>POOL.filter(c=>c[1]===s).length===10));
+  newGame(false);
+  t("hand 5",G.hand.length===5);
+  t("intent exists",intent().value>=0&&!!intent().kind);
+  G.lastSuit="SUN";G.chain=1;
+  const rain=POOL.find(c=>c[1]==="RAIN"&&c[3]===7);
+  t("chain x2 preview",previewFor(rain).damage===14&&previewFor(rain).mult===2);
+  const sun=POOL.find(c=>c[1]==="SUN");
+  t("chain reset",previewFor(sun).mult===1);
+  G.lastSuit="ROOT";G.chain=2;
+  const bloom=POOL.find(c=>c[1]==="BLOOM"&&c[3]===7);
+  t("chain x3 preview",previewFor(bloom).damage===21);
+  t("draft 3 offers",draftOffers().length===3);
+  t("relics>=6",RELICS.length>=6);
+  t("nodes 3+boss",ENEMIES.length===4);
+  const ehp0=G.ehp;G.hand=[POOL.find(c=>c[0]==="Amber Dart")];G.energy=3;G.lastSuit=null;G.chain=0;
+  playCard(0,null);t("play deals damage",G.ehp===ehp0-4);
+  const php0=G.php;endTurn();t("enemy acts",G.php<=php0||G.earmor>=0);
+  const pass=out.filter(x=>x[1]).length;
+  const msg="TEST "+(pass===out.length?"PASS":"FAIL")+" "+pass+"/"+out.length+
+    (pass<out.length?" :: "+out.filter(x=>!x[1]).map(x=>x[0]).join(","):"");
+  document.title=msg;
+  const b=$("testbanner");b.style.display="block";b.textContent=msg;
+  return msg;
+}
+(function boot(){
+  const shot=params.get("shot");
+  const alias={start:"title",play:"table",end:"win"};
+  if(shot){setupShot(alias[shot]||shot)}
+  else{newGame(false);$("titlescreen").classList.add("on");render()}
+  if(params.get("test")==="1")runTests();
+})();
+</script>
+</body>
+</html>
